@@ -43,6 +43,8 @@ namespace WinFormsApp1
         private bool _iKeyPressed = false;
         private bool _nKeyPressed = false;
 
+        
+
         public Form1()
         {
             InitializeComponent();
@@ -56,9 +58,11 @@ namespace WinFormsApp1
 
             this.FormClosing += Form1_FormClosing;
             AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnProcessExit);
-            
+
             // Handle system shutdown/logoff
             SystemEvents.SessionEnding += SystemEvents_SessionEnding;
+
+            //this.BackColor = System.Drawing.ColorTranslator.FromHtml("#043915");
         }
 
         private void Form1_Shown(object sender, EventArgs e)
@@ -76,10 +80,10 @@ namespace WinFormsApp1
         private void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
         {
             AddDebugMessage($"System session ending: {e.Reason}", "System");
-            
+
             // Prevent cancellation - let Windows shutdown proceed
             // e.Cancel = false; (default)
-            
+
             // Try to send offline status before system shuts down
             TrySendOfflineStatus(timeout: 2000).Wait(TimeSpan.FromSeconds(3));
         }
@@ -117,7 +121,7 @@ namespace WinFormsApp1
             if (!reverbConnected)
             {
                 AddDebugMessage("Reverb server not accessible. Events disabled.", "Warning");
-                
+
                 // Ask user if they want to change settings
                 if (DialogResult.Yes == MessageBox.Show(
                     "Cannot connect to Reverb server. Would you like to change the server settings?",
@@ -152,13 +156,13 @@ namespace WinFormsApp1
 
             // Check if computer is already registered
             var status = await _httpService.GetComputerStatus(_currentIp);
-            
+
             if (status == null)
             {
                 // Computer not registered, register it now
                 AddDebugMessage("Computer not registered, attempting registration", "Registration");
                 bool result = await RegisterComputer(_currentIp, mac);
-                
+
                 if (!result)
                 {
                     con_lbl.Text = "Connection Failed";
@@ -241,13 +245,13 @@ namespace WinFormsApp1
         private void InitializeServices()
         {
             _httpService = new HttpService(_appSettings.ServerUrl);
-            
+
             // Subscribe to HTTP service debug messages to see what's being sent
             _httpService.DebugMessage += (sender, message) =>
             {
                 AddDebugMessage(message, "HTTP");
             };
-            
+
             _webSocketService = new WebSocketService(_appSettings.ReverbUrl, _appSettings.ReverbKey);
             _webSocketService.MessageReceived += WebSocketService_MessageReceived;
             _webSocketService.ConnectionStatusChanged += WebSocketService_ConnectionStatusChanged;
@@ -402,14 +406,14 @@ namespace WinFormsApp1
 
                 // Log all events for debugging
                 AddDebugMessage($"Event: {eventName}", "WebSocket");
-                
+
                 if (eventName == "ComputerUnlockRequested")
                 {
                     string ip = data?["ip_address"]?.ToString() ?? "Unknown";
                     string rfidUid = data?["rfid_uid"]?.ToString(); // Extract RFID UID from unlock event
-                    
+
                     //AddDebugMessage($"Unlock: IP={ip}, RFID={rfidUid ?? "NULL"}", "WebSocket Event");
-                    
+
                     if (string.IsNullOrEmpty(rfidUid))
                     {
                         //AddDebugMessage("⚠️ WARNING: rfid_uid is NULL or empty!", "Warning");
@@ -497,7 +501,7 @@ namespace WinFormsApp1
             try
             {
                 AddDebugMessage("Attempting to send offline status...", "Shutdown");
-                
+
                 // Create timeout for the entire operation
                 using (var cts = new CancellationTokenSource(timeout))
                 {
@@ -597,10 +601,10 @@ namespace WinFormsApp1
             // Enable keyboard when unlocked
             KeyboardHelper.EnableInput();
             AddDebugMessage($"Keyboard enabled - computer unlocked by RFID: {rfidUid}", "Security");
-            
+
             // Set the RFID UID in the browser monitor
             _browserMonitorService.SetRfidUid(rfidUid);
-            
+
             StartBrowserMonitoring();
             AddDebugMessage($"Computer unlocked by RFID: {rfidUid}", "Security");
             this.Hide();
@@ -618,7 +622,7 @@ namespace WinFormsApp1
             // Clear the RFID UID when locking
             _browserMonitorService?.ClearRfidUid();
             _browserMonitorService?.StopMonitoring();
-            
+
             AddDebugMessage("Computer locked", "Security");
             this.Show();
             this.Activate();
@@ -705,7 +709,7 @@ namespace WinFormsApp1
                 if (m.Msg == WM_KEYDOWN || m.Msg == WM_KEYUP || m.Msg == WM_SYSKEYDOWN || m.Msg == WM_SYSKEYUP)
                 {
                     Keys key = (Keys)(int)m.WParam;
-                    
+
                     // Allow ONLY Z, I, N keys to pass through (for Z+I+N exit)
                     if (key == Keys.Z || key == Keys.I || key == Keys.N)
                     {
@@ -749,7 +753,7 @@ namespace WinFormsApp1
             if (!isUnlocked)
             {
                 // Block EVERYTHING when locked, except Z, I, N which are checked above
-                
+
                 // Block Alt+F4
                 if (keyData == (Keys.Alt | Keys.F4))
                 {
@@ -891,7 +895,7 @@ namespace WinFormsApp1
                 // Silent exit - no debug messages
                 // Re-enable Task Manager before exit
                 SetTaskManager(true);
-                
+
                 // Force exit the application
                 PerformSafeExit();
             }
@@ -989,5 +993,10 @@ namespace WinFormsApp1
         private void tableLayoutPanel1_Paint(object sender, PaintEventArgs e) { }
         private void Pc_lbl_Click(object sender, EventArgs e) { }
         private void label3_Click(object sender, EventArgs e) { }
+
+        private void debug_lbl_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

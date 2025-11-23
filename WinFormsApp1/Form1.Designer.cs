@@ -152,30 +152,32 @@
             tableLayoutPanel5.AutoSize = true;
             tableLayoutPanel5.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             tableLayoutPanel5.ColumnCount = 7;
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1579018F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1578932F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1578932F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 21.0526333F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1578932F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1578932F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.1578932F));
             tableLayoutPanel5.Controls.Add(pictureBox1, 3, 1);
             tableLayoutPanel5.Dock = DockStyle.Fill;
             tableLayoutPanel5.Location = new Point(3, 3);
             tableLayoutPanel5.Name = "tableLayoutPanel5";
             tableLayoutPanel5.RowCount = 2;
-            tableLayoutPanel5.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            tableLayoutPanel5.RowStyles.Add(new RowStyle(SizeType.Absolute, 87F));
+            tableLayoutPanel5.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
+            tableLayoutPanel5.RowStyles.Add(new RowStyle(SizeType.Percent, 80F));
             tableLayoutPanel5.Size = new Size(1087, 109);
             tableLayoutPanel5.TabIndex = 3;
             // 
             // pictureBox1
             // 
+            pictureBox1.BackColor = Color.Transparent;
             pictureBox1.Dock = DockStyle.Fill;
             pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
-            pictureBox1.Location = new Point(468, 25);
+            pictureBox1.InitialImage = null;
+            pictureBox1.Location = new Point(432, 24);
             pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(149, 81);
+            pictureBox1.Size = new Size(222, 82);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             pictureBox1.TabIndex = 0;
             pictureBox1.TabStop = false;
@@ -303,9 +305,9 @@
             con_lbl.ForeColor = SystemColors.ButtonHighlight;
             con_lbl.Location = new Point(591, 144);
             con_lbl.Name = "con_lbl";
-            con_lbl.Size = new Size(63, 19);
+            con_lbl.Size = new Size(72, 19);
             con_lbl.TabIndex = 11;
-            con_lbl.Text = "label7";
+            con_lbl.Text = "Unknown";
             // 
             // label1
             // 
@@ -369,9 +371,9 @@
             state_lbl.ForeColor = SystemColors.ButtonHighlight;
             state_lbl.Location = new Point(395, 144);
             state_lbl.Name = "state_lbl";
-            state_lbl.Size = new Size(63, 19);
+            state_lbl.Size = new Size(72, 19);
             state_lbl.TabIndex = 8;
-            state_lbl.Text = "label7";
+            state_lbl.Text = "Unknown";
             // 
             // tableLayoutPanel7
             // 
@@ -396,7 +398,7 @@
             tableLayoutPanel9.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
             tableLayoutPanel9.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
             tableLayoutPanel9.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
-            tableLayoutPanel9.Controls.Add(label7, 4, 4);
+            tableLayoutPanel9.Controls.Add(label7, 4, 5);
             tableLayoutPanel9.Dock = DockStyle.Fill;
             tableLayoutPanel9.Location = new Point(546, 3);
             tableLayoutPanel9.Name = "tableLayoutPanel9";
@@ -413,11 +415,12 @@
             // label7
             // 
             label7.AutoSize = true;
-            label7.Font = new Font("Consolas", 5F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            label7.ForeColor = Color.Lime;
-            label7.Location = new Point(431, 144);
+            label7.BackColor = Color.Transparent;
+            label7.Font = new Font("Consolas", 6F);
+            label7.ForeColor = Color.White;
+            label7.Location = new Point(431, 180);
             label7.Name = "label7";
-            label7.Size = new Size(95, 12);
+            label7.Size = new Size(98, 28);
             label7.TabIndex = 12;
             label7.Text = "Developed by: Zin.";
             // 
@@ -441,13 +444,15 @@
             // 
             debug_lbl.AutoSize = true;
             debug_lbl.Dock = DockStyle.Fill;
+            debug_lbl.FlatStyle = FlatStyle.System;
             debug_lbl.Font = new Font("Consolas", 8F, FontStyle.Regular, GraphicsUnit.Point, 0);
             debug_lbl.ForeColor = SystemColors.ButtonHighlight;
             debug_lbl.Location = new Point(3, 0);
             debug_lbl.Name = "debug_lbl";
             debug_lbl.Size = new Size(262, 219);
             debug_lbl.TabIndex = 0;
-            debug_lbl.Text = "label7";
+            debug_lbl.Text = "Debug";
+            debug_lbl.Click += debug_lbl_Click;
             // 
             // timer2
             // 
@@ -462,7 +467,7 @@
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             AutoSize = true;
-            BackColor = SystemColors.ActiveCaptionText;
+            BackColor = Color.Black;
             ClientSize = new Size(1134, 730);
             Controls.Add(tableLayoutPanel1);
             Cursor = Cursors.Hand;
