@@ -63,8 +63,8 @@ namespace WinFormsApp1.Service
                 // Reset the timeout timer on successful connection
                 _firstConnectionAttempt = null;
 
-                // Subscribe to channels
-                var channels = new[] { "computer", $"computer-status.{ipAddress}" };
+                // Subscribe to channels - includes main-channel for MainEvent broadcasts
+                var channels = new[] { "computer", "main-channel", $"computer-status.{ipAddress}" };
                 foreach (var channel in channels)
                 {
                     await SubscribeToChannel(channel);
@@ -167,10 +167,10 @@ namespace WinFormsApp1.Service
             try
             {
                 // Log the raw message received to VS Output, Console, and UI
-                Log("=================================================");
-                Log("[WebSocket] RAW MESSAGE RECEIVED:");
-                Log(message);
-                Log("=================================================");
+                //Log("=================================================");
+                //Log("[WebSocket] RAW MESSAGE RECEIVED:");
+                //Log(message);
+                //Log("=================================================");
                 
                 var json = JObject.Parse(message);
                 var eventName = json["event"]?.ToString();

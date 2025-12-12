@@ -27,6 +27,7 @@ namespace WinFormsApp1
         // Load from config file instead of hardcoded values
         private AppSettings _appSettings;
         private string _currentIp;
+        private string _currentMac; // Store MAC address for event matching
         private bool isUnlocked = false;
         private bool _offlineStatusSent = false; // Track if we already sent offline
 
@@ -74,9 +75,6 @@ namespace WinFormsApp1
             AddDebugMessage("Application window activated and brought to front", "UI");
         }
 
-        /// <summary>
-        /// Handle system shutdown or user logoff
-        /// </summary>
         private void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
         {
             AddDebugMessage($"System session ending: {e.Reason}", "System");
@@ -142,6 +140,7 @@ namespace WinFormsApp1
             await SetOnlineStatus(true);
 
             string mac = NetworkHelper.GetMacAddress();
+            _currentMac = mac; // Store for event matching
             AddDebugMessage($"MAC Address: {mac}", "Network");
 
             timer_lbl.Text = "00:00:00";
@@ -407,27 +406,32 @@ namespace WinFormsApp1
                 // Log all events for debugging
                 AddDebugMessage($"Event: {eventName}", "WebSocket");
 
+                // Handle MainEvent format from Laravel (type, action, data)
+                if (eventName == "MainEvent")
+                {
+                    HandleMainEvent(data);
+                    return;
+                }
+
                 if (eventName == "ComputerUnlockRequested")
                 {
                     string ip = data?["ip_address"]?.ToString() ?? "Unknown";
-                    string rfidUid = data?["rfid_uid"]?.ToString(); // Extract RFID UID from unlock event
+                    string rfidUid = data?["rfid_uid"]?.ToString();
 
-                    //AddDebugMessage($"Unlock: IP={ip}, RFID={rfidUid ?? "NULL"}", "WebSocket Event");
-
-                    if (string.IsNullOrEmpty(rfidUid))
+                    // Only unlock if this event is for THIS computer
+                    if (ip != _currentIp)
                     {
-                        //AddDebugMessage("⚠️ WARNING: rfid_uid is NULL or empty!", "Warning");
+                        return;
                     }
 
                     this.Invoke((MethodInvoker)delegate
                     {
                         state_lbl.Text = "Unlocked";
-                        UnlockComputer(rfidUid); // Pass RFID UID to unlock method
+                        UnlockComputer(rfidUid);
                     });
                 }
                 else if (eventName == "SetOnlineEvent")
                 {
-                    AddDebugMessage("SetOnlineEvent received", "WebSocket Event");
                     this.Invoke((MethodInvoker)delegate
                     {
                         con_lbl.Text = "Online";
@@ -435,7 +439,6 @@ namespace WinFormsApp1
                 }
                 else if (eventName == "HeartbeatAck")
                 {
-                    AddDebugMessage("Heartbeat acknowledgment received", "WebSocket Event");
                     _lastHeartbeatTime = DateTime.UtcNow;
 
                     this.Invoke((MethodInvoker)delegate
@@ -447,30 +450,32 @@ namespace WinFormsApp1
                 else if (eventName == "ComputerWentOffline")
                 {
                     string ip = data?["ip_address"]?.ToString() ?? "Unknown";
-                    string pcNumber = data?["pc_number"]?.ToString() ?? "N/A";
-                    string reason = data?["reason"]?.ToString() ?? "unknown";
-
-                    AddDebugMessage($"Computer went offline: {ip}, Reason: {reason}", "WebSocket Event");
 
                     this.Invoke((MethodInvoker)delegate
                     {
                         if (ip == _currentIp)
                         {
+                            // Only update connection status, NOT lock state
                             con_lbl.Text = "Offline";
                             con_lbl.ForeColor = Color.Red;
-                            state_lbl.Text = "Offline";
+                            // state_lbl should remain "Locked" or "Unlocked" - don't change it here
                         }
                     });
                 }
                 else if (eventName == "ComputerLockRequested")
                 {
                     string ip = data?["ip_address"]?.ToString() ?? "Unknown";
-                    AddDebugMessage($"Lock requested for IP: {ip}", "WebSocket Event");
+
+                    // Only lock if this event is for THIS computer
+                    if (ip != _currentIp)
+                    {
+                        return;
+                    }
 
                     this.Invoke((MethodInvoker)delegate
                     {
                         state_lbl.Text = "Locked";
-                        LockComputer(); // Handle locking
+                        LockComputer();
                     });
                 }
                 else
@@ -481,6 +486,79 @@ namespace WinFormsApp1
             catch (Exception ex)
             {
                 AddDebugMessage($"WebSocket parse error: {ex.Message}", "WebSocket Error");
+            }
+        }
+
+        /// <summary>
+        /// Handle MainEvent format from Laravel: { type: "computer", action: "lock/unlock", data: {...} }
+        /// </summary>
+        private void HandleMainEvent(JToken eventData)
+        {
+            try
+            {
+                string type = eventData?["type"]?.ToString();
+                string action = eventData?["action"]?.ToString();
+                var data = eventData?["data"];
+
+                AddDebugMessage($"MainEvent: type={type}, action={action}", "WebSocket");
+
+                if (type != "computer")
+                {
+                    AddDebugMessage($"Ignoring MainEvent with type: {type}", "WebSocket");
+                    return;
+                }
+
+                // Get computer data - can be nested or direct
+                string macAddress = data?["mac_address"]?.ToString();
+                string ipAddress = data?["ip_address"]?.ToString();
+
+                // Check if this event is for THIS computer (match by MAC or IP)
+                bool isForThisComputer = false;
+                
+                if (!string.IsNullOrEmpty(macAddress) && macAddress.Equals(_currentMac, StringComparison.OrdinalIgnoreCase))
+                {
+                    isForThisComputer = true;
+                }
+                else if (!string.IsNullOrEmpty(ipAddress) && ipAddress == _currentIp)
+                {
+                    isForThisComputer = true;
+                }
+
+                if (!isForThisComputer)
+                {
+                    AddDebugMessage($"Ignoring MainEvent for different computer (MAC: {macAddress}, IP: {ipAddress})", "WebSocket");
+                    return;
+                }
+
+                AddDebugMessage($"MainEvent is for THIS computer. Action: {action}", "WebSocket");
+
+                // Handle lock/unlock actions
+                if (action == "lock")
+                {
+                    this.Invoke((MethodInvoker)delegate
+                    {
+                        state_lbl.Text = "Locked";
+                        LockComputer();
+                    });
+                }
+                else if (action == "unlock")
+                {
+                    string rfidUid = data?["rfid_uid"]?.ToString();
+                    
+                    this.Invoke((MethodInvoker)delegate
+                    {
+                        state_lbl.Text = "Unlocked";
+                        UnlockComputer(rfidUid);
+                    });
+                }
+                else
+                {
+                    AddDebugMessage($"Unknown MainEvent action: {action}", "WebSocket");
+                }
+            }
+            catch (Exception ex)
+            {
+                AddDebugMessage($"Error handling MainEvent: {ex.Message}", "WebSocket Error");
             }
         }
 
@@ -593,8 +671,15 @@ namespace WinFormsApp1
             SetTaskManager(false);
         }
 
-        private void UnlockComputer(string rfidUid)
+        private async void UnlockComputer(string rfidUid)
         {
+            // Prevent duplicate unlock calls
+            if (isUnlocked)
+            {
+                AddDebugMessage("Computer already unlocked, ignoring unlock request", "Security");
+                return;
+            }
+
             isUnlocked = true;
             EnableTaskManager();
 
@@ -605,27 +690,90 @@ namespace WinFormsApp1
             // Set the RFID UID in the browser monitor
             _browserMonitorService.SetRfidUid(rfidUid);
 
+            // Start browser monitoring
             StartBrowserMonitoring();
+
+            // Notify server that computer is now unlocked
+            try
+            {
+                bool success = await _httpService.SetLockStatus(_currentIp, false);
+                if (success)
+                {
+                    AddDebugMessage("Server notified: Computer unlocked", "Server");
+                }
+                else
+                {
+                    AddDebugMessage("Failed to notify server of unlock status", "Server Error");
+                }
+            }
+            catch (Exception ex)
+            {
+                AddDebugMessage($"Error notifying server: {ex.Message}", "Server Error");
+            }
+
             AddDebugMessage($"Computer unlocked by RFID: {rfidUid}", "Security");
+            this.TopMost = false;
             this.Hide();
         }
 
-        private void LockComputer()
+        private async void LockComputer()
         {
+            // Always ensure keyboard is disabled when lock is requested, even if already locked
+            bool keyboardDisabled = KeyboardHelper.DisableInput();
+            
+            // Prevent duplicate lock calls for other operations
+            if (!isUnlocked)
+            {
+                AddDebugMessage($"Computer already locked, ensuring keyboard disabled: {keyboardDisabled}", "Security");
+                // Still ensure UI is in locked state
+                this.Show();
+                this.Activate();
+                this.BringToFront();
+                this.TopMost = true;
+                return;
+            }
+
             isUnlocked = false;
             disableTaskManager();
 
-            // Disable keyboard when locked
-            KeyboardHelper.DisableInput();
-            AddDebugMessage("Keyboard disabled - computer locked", "Security");
+            // Disable keyboard when locked (already called above, but log the result)
+            AddDebugMessage($"Keyboard disabled: {keyboardDisabled}", "Security");
 
-            // Clear the RFID UID when locking
-            _browserMonitorService?.ClearRfidUid();
+            // Stop browser monitoring and send final activity before clearing RFID
             _browserMonitorService?.StopMonitoring();
+            
+            // Clear the RFID UID when locking (so it can be used again)
+            _browserMonitorService?.ClearRfidUid();
+
+            // Notify server that computer is now locked (RFID can be reused)
+            try
+            {
+                bool success = await _httpService.SetLockStatus(_currentIp, true);
+                if (success)
+                {
+                    AddDebugMessage("Server notified: Computer locked, RFID released", "Server");
+                }
+                else
+                {
+                    AddDebugMessage("Failed to notify server of lock status", "Server Error");
+                }
+            }
+            catch (Exception ex)
+            {
+                AddDebugMessage($"Error notifying server: {ex.Message}", "Server Error");
+            }
 
             AddDebugMessage("Computer locked", "Security");
+            
+            // Update UI - computer is LOCKED but still ONLINE
+            state_lbl.Text = "Locked";
+            con_lbl.Text = "Online";
+            con_lbl.ForeColor = Color.Green;
+            
             this.Show();
             this.Activate();
+            this.BringToFront();
+            this.TopMost = true;
         }
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)

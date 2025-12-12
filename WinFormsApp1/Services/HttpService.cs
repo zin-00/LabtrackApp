@@ -56,7 +56,7 @@ namespace WinFormsApp1.Service
             try
             {
                 string url = $"{_serverUrl}/api/heartbeat/{ipAddress}";
-                OnDebugMessage($"Sending heartbeat to: {url}");
+                //OnDebugMessage($"Sending heartbeat to: {url}");
 
                 var response = await _client.PostAsync(url, null);
                 OnDebugMessage($"Heartbeat response: {response.StatusCode}");
@@ -75,7 +75,7 @@ namespace WinFormsApp1.Service
             try
             {
                 string url = $"{_serverUrl}/api/pc-{(isOnline ? "online" : "offline")}/{ipAddress}";
-                OnDebugMessage($"Setting online status to: {isOnline} at {url}");
+                //OnDebugMessage($"Setting online status to: {isOnline} at {url}");
 
                 var response = await _client.PostAsync(url, null);
                 OnDebugMessage($"Online status response: {response.StatusCode}");
@@ -89,12 +89,34 @@ namespace WinFormsApp1.Service
             }
         }
 
+        /// <summary>
+        /// Set lock status on server - when locked, RFID can be used again
+        /// </summary>
+        public async Task<bool> SetLockStatus(string ipAddress, bool isLocked)
+        {
+            try
+            {
+                string url = $"{_serverUrl}/api/pc-{(isLocked ? "lock" : "unlock")}/{ipAddress}";
+                OnDebugMessage($"Setting lock status to: {(isLocked ? "locked" : "unlocked")} at {url}");
+
+                var response = await _client.PostAsync(url, null);
+                OnDebugMessage($"Lock status response: {response.StatusCode}");
+
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                OnDebugMessage($"Lock status error: {ex.Message}");
+                return false;
+            }
+        }
+
         public async Task<ComputerStatus> GetComputerStatus(string ipAddress)
         {
             try
             {
                 var url = $"{_serverUrl}/api/computer/status/{ipAddress}";
-                OnDebugMessage($"Getting computer status from: {url}");
+                //OnDebugMessage($"Getting computer status from: {url}");
 
                 var response = await _client.GetAsync(url);
                 OnDebugMessage($"Computer status response: {response.StatusCode}");
@@ -102,7 +124,7 @@ namespace WinFormsApp1.Service
                 if (response.IsSuccessStatusCode)
                 {
                     var json = await response.Content.ReadAsStringAsync();
-                    OnDebugMessage($"Computer status data: {json}");
+                    //OnDebugMessage($"Computer status data: {json}");
                     return JsonConvert.DeserializeObject<ComputerStatus>(json);
                 }
             }
@@ -119,7 +141,7 @@ namespace WinFormsApp1.Service
             try
             {
                 var url = $"{_serverUrl}/api/computer/register";
-                OnDebugMessage($"Registering computer at: {url}");
+                //OnDebugMessage($"Registering computer at: {url}");
 
                 var registrationData = new
                 {
@@ -132,14 +154,14 @@ namespace WinFormsApp1.Service
                 };
 
                 var json = JsonConvert.SerializeObject(registrationData);
-                OnDebugMessage($"Registration data: {json}");
+                //OnDebugMessage($"Registration data: {json}");
 
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await _client.PostAsync(url, content);
                 var responseContent = await response.Content.ReadAsStringAsync();
 
-                OnDebugMessage($"Registration response: {response.StatusCode}, Content: {responseContent}");
+                //OnDebugMessage($"Registration response: {response.StatusCode}, Content: {responseContent}");
 
                 return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Conflict;
             }
@@ -155,7 +177,7 @@ namespace WinFormsApp1.Service
             try
             {
                 var url = $"{_serverUrl}/api/browser-activity";
-                OnDebugMessage($"Sending browser activity to: {url}");
+                //OnDebugMessage($"Sending browser activity to: {url}");
 
                 if (string.IsNullOrEmpty(activity.IpAddress))
                 {
@@ -167,7 +189,7 @@ namespace WinFormsApp1.Service
                 string durationString = activity.Duration.ToString(@"hh\:mm\:ss");
 
                 // Log RFID UID status
-                OnDebugMessage($"Activity RFID UID: '{activity.RfidUid ?? "NULL"}'");
+                //OnDebugMessage($"Activity RFID UID: '{activity.RfidUid ?? "NULL"}'");
                 
                 if (string.IsNullOrEmpty(activity.RfidUid))
                 {
@@ -190,7 +212,7 @@ namespace WinFormsApp1.Service
                     Formatting = Formatting.Indented // Make it readable
                 });
 
-                OnDebugMessage($"Browser activity JSON:\n{json}");
+                //OnDebugMessage($"Browser activity JSON:\n{json}");
 
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
@@ -215,7 +237,7 @@ namespace WinFormsApp1.Service
             try
             {
                 var url = $"{_serverUrl}/api/browser-activity";
-                OnDebugMessage($"Checking browser activity endpoint: {url}");
+                //OnDebugMessage($"Checking browser activity endpoint: {url}");
 
                 // Send a HEAD request to check if the endpoint exists
                 var request = new HttpRequestMessage(HttpMethod.Head, url);
